@@ -1,0 +1,182 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 210 40% 96%; /* Pulse Dashboard Base (#F1F5F9) */
+    --foreground: 217 33% 17%; /* Pulse Dominant Dark (#1E293B) */
+    --card: 0 0% 100%;
+    --card-foreground: 217 33% 17%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 217 33% 17%;
+    --primary: 353 86% 54%; /* Foundary Molten Red (#EF233C) — Pulse UI in Red */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 210 40% 92%;
+    --secondary-foreground: 217 33% 17%;
+    --muted: 210 40% 92%;
+    --muted-foreground: 217 20% 45%;
+    --accent: 175 77% 26%; /* Telemetry Accent (#0F766E) */
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 84% 55%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 210 20% 85%;
+    --input: 210 20% 85%;
+    --ring: 353 86% 54%;
+    --radius: 0.75rem;
+
+    --telemetry: 175 77% 26%;
+    --telemetry-foreground: 0 0% 100%;
+
+    --glass-bg: rgba(255, 255, 255, 0.72);
+    --glass-border: rgba(0, 0, 0, 0.08);
+    --grid-color: rgba(0, 0, 0, 0.04);
+  }
+
+  .dark {
+    --background: 217 33% 15%; /* Pulse Dominant Dark Slate */
+    --foreground: 210 40% 96%;
+    --card: 217 33% 12%;
+    --card-foreground: 210 40% 96%;
+    --popover: 217 33% 12%;
+    --popover-foreground: 210 40% 96%;
+    --primary: 353 86% 56%; /* Foundary Molten Red */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 217 33% 21%;
+    --secondary-foreground: 210 40% 96%;
+    --muted: 217 33% 21%;
+    --muted-foreground: 210 20% 70%;
+    --accent: 175 77% 40%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 210 40% 96%;
+    --border: 217 33% 24%;
+    --input: 217 33% 24%;
+    --ring: 353 86% 56%;
+
+    --telemetry: 175 77% 40%;
+    --telemetry-foreground: 0 0% 100%;
+
+    --glass-bg: rgba(255, 255, 255, 0.035);
+    --glass-border: rgba(255, 255, 255, 0.08);
+    --grid-color: rgba(255, 255, 255, 0.04);
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border box-border;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: 'Inter', sans-serif;
+  }
+  h1, h2, h3 {
+    font-family: 'Space Grotesk', sans-serif;
+  }
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus,
+  textarea:-webkit-autofill,
+  select:-webkit-autofill {
+    -webkit-text-fill-color: hsl(var(--foreground));
+    caret-color: hsl(var(--foreground));
+    -webkit-box-shadow: 0 0 0 1000px hsl(var(--background)) inset;
+    transition: background-color 9999s ease-in-out 0s;
+  }
+  .dark input[type='date'],
+  .dark input[type='time'],
+  .dark input[type='datetime-local'] {
+    color-scheme: dark;
+  }
+}
+
+@layer utilities {
+  .gradient-primary {
+    background: linear-gradient(135deg, #b91c1c 0%, #ef233c 55%, #ff5a5f 100%);
+    color: #ffffff !important;
+  }
+  .gradient-text {
+    background: linear-gradient(135deg, #b91c1c 0%, #ef233c 55%, #ff5a5f 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .glass {
+    background: var(--glass-bg);
+    backdrop-filter: blur(20px);
+    border: 1px solid var(--glass-border);
+  }
+  .glow {
+    box-shadow: 0 0 50px rgba(239, 35, 60, 0.22), 0 0 100px rgba(239, 35, 60, 0.1);
+  }
+  .glow-sm {
+    box-shadow: 0 0 18px rgba(239, 35, 60, 0.28);
+  }
+  .grid-bg {
+    background-image:
+      linear-gradient(var(--grid-color) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-10px); }
+}
+@keyframes pulse-glow {
+  0%, 100% { opacity: 0.72; }
+  50% { opacity: 1; }
+}
+@keyframes slide-up {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes vs-ring-pulse {
+  0% { transform: scale(0.72); opacity: 0.95; }
+  70% { transform: scale(1.18); opacity: 0; }
+  100% { transform: scale(1.18); opacity: 0; }
+}
+
+.vs-ring-pulse {
+  animation: vs-ring-pulse 1.6s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+.animate-float { animation: float 4.5s ease-in-out infinite; }
+.animate-pulse-glow { animation: pulse-glow 3s ease-in-out infinite; }
+.animate-slide-up { animation: slide-up 0.5s ease-out forwards; }
+
+/* Pulse custom scrollbars */
+.scrollbar-visible { scrollbar-width: thin; scrollbar-color: rgba(148, 163, 184, 0.35) transparent; }
+.scrollbar-visible::-webkit-scrollbar { width: 6px; height: 6px; }
+.scrollbar-visible::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 9999px; }
+
+/* Leaflet overrides (Pulse Devices & Fleet Tracking) */
+.leaflet-container {
+  background: #0f172a;
+  outline: none !important;
+  font-family: 'Inter', sans-serif;
+}
+.leaflet-tooltip.device-callout {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+}
+.leaflet-tooltip.device-callout::before {
+  display: none;
+}
+.leaflet-popup-content-wrapper {
+  padding: 1px !important;
+  border-radius: 12px !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2) !important;
+}
+.leaflet-popup-content {
+  margin: 12px 14px 10px 14px !important;
+  line-height: normal !important;
+}
+
+@media print {
+  .no-print, nav, aside { display: none !important; }
+  body { background: #ffffff !important; color: #0f172a !important; }
+}
