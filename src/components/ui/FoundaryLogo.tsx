@@ -5,11 +5,13 @@ import React from 'react';
 export function FoundaryLogo({
   size = 32,
   showWordmark = false,
+  showOs = true,
   wordmarkClassName = 'text-foreground',
   className = '',
 }: {
   size?: number;
   showWordmark?: boolean;
+  showOs?: boolean;
   wordmarkClassName?: string;
   className?: string;
 }) {
@@ -17,7 +19,7 @@ export function FoundaryLogo({
     <div className={`inline-flex items-center gap-2.5 shrink-0 ${className}`}>
       <img
         src="/logo.svg"
-        alt="Foundary"
+        alt="Foundary OS"
         width={size}
         height={size}
         style={{ width: size, height: size }}
@@ -25,10 +27,11 @@ export function FoundaryLogo({
       />
       {showWordmark && (
         <span
-          className={`font-bold tracking-[-0.03em] ${wordmarkClassName}`}
+          className={`font-bold tracking-[-0.03em] inline-flex items-baseline gap-1 ${wordmarkClassName}`}
           style={{ fontFamily: 'Space Grotesk, sans-serif', fontSize: Math.max(17, Math.round(size * 0.58)) }}
         >
-          Foundary
+          <span>Foundary</span>
+          {showOs && <span className="text-primary">OS</span>}
         </span>
       )}
     </div>
@@ -45,7 +48,7 @@ export function FoundarySpinner({ size = 24, className = '' }: { size?: number; 
   );
 }
 
-export function LoadingScreen({ label = 'Loading Foundary...' }: { label?: string }) {
+export function LoadingScreen({ label = 'Loading Foundary OS...' }: { label?: string }) {
   return (
     <div className="min-h-screen w-full flex flex-col items-center justify-center gap-4 bg-background text-foreground">
       <div className="relative flex items-center justify-center">

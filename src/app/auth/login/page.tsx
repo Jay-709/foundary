@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Eye, EyeOff, Flame } from 'lucide-react';
 import { FoundaryLogo } from '@/components/ui/FoundaryLogo';
+import { MoltenMeshCanvas } from '@/components/graphics/MoltenMeshCanvas';
 import { account, OAuthProvider, setClientSession, clearClientSession, clearAppwriteJwt } from '@/lib/appwrite';
 import { apiGet } from '@/lib/apiClient';
 
@@ -103,32 +104,36 @@ function LoginContent() {
 
   return (
     <div className="h-screen bg-background text-foreground flex overflow-hidden">
-      {/* Pulse 40% Brand Panel — Foundary Molten Red */}
+      {/* Pulse 40% Brand Panel — Foundary OS Animated Molten Mesh */}
       <div className="hidden lg:flex lg:w-[40%] relative flex-col justify-between p-10 overflow-hidden">
-        <div className="absolute inset-0 gradient-primary opacity-95" />
-        <div className="absolute inset-0 grid-bg opacity-20" />
+        <div className="absolute inset-0 bg-[#1B070B]" />
+        <MoltenMeshCanvas variant="auth" />
+        <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-transparent to-black/50 pointer-events-none" />
 
         <Link href="/" className="relative flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-white/95 flex items-center justify-center shadow-lg">
             <FoundaryLogo size={28} />
           </div>
           <span className="font-bold text-xl text-white tracking-tight" style={{ fontFamily: 'Space Grotesk' }}>
-            Foundary
+            Foundary OS
           </span>
         </Link>
 
         <div className="relative space-y-4">
+          <span className="inline-flex px-2.5 py-1 rounded-full bg-white/15 border border-white/25 text-[11px] font-bold uppercase tracking-wider text-white">
+            Full Foundry Management
+          </span>
           <h2 className="text-3xl font-bold text-white leading-tight">
-            Metal smelting,<br />finally in real time.
+            Foundary OS for full<br />foundry management.
           </h2>
           <p className="text-white/85 text-sm leading-relaxed max-w-xs">
-            Retrofit legacy furnaces with Edge IoT, lock USD→GHS quotes against live LME spot rates, and verify every ingot from weighbridge to buyer POD.
+            Unify smelting MES, legacy Edge IoT retrofits, Customer Relationship Management (CRM), Employee Relationship Management (ERM), live USD→GHS FX, and Pulse GPS fleet tracking.
           </p>
           <div className="flex flex-wrap gap-2 pt-1">
-            {['Smelting MES', 'Edge Retrofit IoT', 'Live USD/GHS FX', 'Pulse GPS Fleet', 'SMS & Telegram'].map((t) => (
+            {['Smelting MES', 'Edge Retrofit IoT', 'CRM — Customers', 'ERM — Employees', 'Live USD/GHS FX', 'Pulse GPS Fleet'].map((t) => (
               <span
                 key={t}
-                className="px-2.5 py-1 rounded-full bg-white/15 text-white text-xs font-medium border border-white/25 whitespace-nowrap"
+                className="px-2.5 py-1 rounded-full bg-white/15 text-white text-xs font-medium border border-white/25 whitespace-nowrap backdrop-blur-xs"
               >
                 {t}
               </span>
@@ -136,7 +141,7 @@ function LoginContent() {
           </div>
         </div>
 
-        <div className="relative text-white/80 text-xs">© 2026 Foundary · Hypertron Technologies</div>
+        <div className="relative text-white/80 text-xs">© 2026 Foundary OS · Hypertron Technologies</div>
       </div>
 
       {/* Right Auth Form */}
@@ -150,7 +155,7 @@ function LoginContent() {
             {isForgotPassword ? 'Reset password' : 'Welcome back'}
           </h1>
           <p className="text-muted-foreground text-xs mb-5">
-            {isForgotPassword ? 'Enter your email to receive a recovery link' : 'Sign in to your Foundary plant workspace'}
+            {isForgotPassword ? 'Enter your email to receive a recovery link' : 'Sign in to your Foundary OS plant workspace'}
           </p>
 
           {isInvited && (

@@ -14,6 +14,9 @@ import {
   Scale,
   ArrowUpRight,
   RefreshCw,
+  Briefcase,
+  Users,
+  ShieldCheck,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -43,6 +46,15 @@ interface DashboardPayload {
     totalGateways: number;
     openWorkOrders: number;
     pendingQuotes: number;
+    totalCustomers?: number;
+    lockedCustomers?: number;
+    quotePipelineUsd?: number;
+    totalEmployees?: number;
+    checkedInShifts?: number;
+    totalShifts?: number;
+    validCerts?: number;
+    totalCerts?: number;
+    ppeCompliancePct?: number;
     activeDispatches: number;
     stopAlerts: number;
     onlineVehicles: number;
@@ -56,6 +68,63 @@ interface DashboardPayload {
   recentTelemetry: SensorTelemetry[];
   recentAlerts: AlertLog[];
   activeDispatches: Dispatch[];
+}
+
+function RadialGaugeSvg({
+  value,
+  label,
+  sublabel,
+  color = '#EF233C',
+}: {
+  value: number;
+  label: string;
+  sublabel: string;
+  color?: string;
+}) {
+  const clamped = Math.max(0, Math.min(100, value));
+  const r = 38;
+  const c = 2 * Math.PI * r;
+  const offset = c * (1 - clamped / 100);
+
+  return (
+    <div className="flex items-center gap-4">
+      <div className="relative w-24 h-24 shrink-0">
+        <svg viewBox="0 0 100 100" className="w-full h-full -rotate-90">
+          <circle
+            cx="50"
+            cy="50"
+            r={r}
+            fill="none"
+            stroke="currentColor"
+            className="text-muted/60"
+            strokeWidth="9"
+          />
+          <circle
+            cx="50"
+            cy="50"
+            r={r}
+            fill="none"
+            stroke={color}
+            strokeWidth="9"
+            strokeLinecap="round"
+            strokeDasharray={c}
+            strokeDashoffset={offset}
+            className="transition-all duration-700"
+          />
+        </svg>
+        <div className="absolute inset-0 flex flex-col items-center justify-center">
+          <span className="text-lg font-extrabold font-mono text-foreground">{clamped.toFixed(1)}%</span>
+          <span className="text-[9px] uppercase font-bold text-muted-foreground tracking-wider">{label}</span>
+        </div>
+      </div>
+      <div className="min-w-0">
+        <div className="text-xs font-bold text-foreground">{sublabel}</div>
+        <div className="text-[11px] text-muted-foreground mt-0.5 leading-snug">
+          Auto-computed from RS-232 scrap intake weight vs finished bars, ingots &amp; nuggets.
+        </div>
+      </div>
+    </div>
+  );
 }
 
 export function CommandCenterView() {
@@ -91,6 +160,11 @@ export function CommandCenterView() {
       tempC: t.tempC,
       powerKw: t.powerKw,
     }));
+
+  const ppePct = data?.kpis.ppeCompliancePct ?? 100;
+  const shiftPct = data?.kpis.totalShifts
+    ? Math.min(100, Math.round(((data.kpis.checkedInShifts || 0) / Math.max(1, data.kpis.totalShifts)) * 100))
+    : 75;
 
   return (
     <div className="space-y-5">
@@ -132,6 +206,100 @@ export function CommandCenterView() {
           </Link>
         </div>
       )}
+
+      {/* Foundary OS Executive Visual Health Strip — Melt Gauge + CRM + ERM */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        {/* SVG Melt Recovery Gauge */}
+        <Link
+          href={`${prefix}/smelting`}
+          className="group rounded-2xl border border-border bg-card p-5 hover:border-primary/40 transition-all shadow-xs flex flex-col justify-between gap-3"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-primary inline-flex items-center gap-1.5">
+              <Flame className="w-3.5 h-3.5" /> Smelting Yield Index
+            </span>
+            <span className="text-[11px] font-semibold text-muted-foreground group-hover:text-primary transition-colors">
+              MES Core →
+            </span>
+          </div>
+          <RadialGaugeSvg
+            value={data?.kpis.avgRecoveryPct ?? 88.4}
+            label="Yield"
+            sublabel={`${(data?.kpis.totalOutputKg ?? 0).toLocaleString()} kg cast · ${data?.kpis.activeHeats ?? 0} active`}
+            color="#EF233C"
+          />
+        </Link>
+
+        {/* CRM — Customer Relationship Management Visual Card */}
+        <Link
+          href={`${prefix}/crm`}
+          className="group rounded-2xl border border-border bg-card p-5 hover:border-primary/40 transition-all shadow-xs flex flex-col justify-between gap-3"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-primary inline-flex items-center gap-1.5">
+              <Briefcase className="w-3.5 h-3.5" /> CRM — Customer Management
+            </span>
+            <span className="text-[11px] font-semibold text-muted-foreground group-hover:text-primary transition-colors">
+              Open CRM →
+            </span>
+          </div>
+          <div className="space-y-2.5">
+            <div className="flex items-baseline justify-between">
+              <div className="text-2xl font-extrabold font-mono text-foreground">
+                ${(data?.kpis.quotePipelineUsd ?? 0).toLocaleString()}
+              </div>
+              <span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 text-[10px] font-bold">
+                {data?.kpis.pendingQuotes ?? 0} Pending Quotes
+              </span>
+            </div>
+            <div className="w-full h-2 rounded-full bg-muted overflow-hidden flex">
+              <div className="h-full bg-primary" style={{ width: '68%' }} />
+              <div className="h-full bg-emerald-500" style={{ width: '24%' }} />
+            </div>
+            <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+              <span>{data?.kpis.totalCustomers ?? 0} Metal Buyer Accounts</span>
+              <span>{data?.kpis.lockedCustomers ?? 0} Credit Locked</span>
+            </div>
+          </div>
+        </Link>
+
+        {/* ERM — Employee Relationship Management Visual Card */}
+        <Link
+          href={`${prefix}/hrms`}
+          className="group rounded-2xl border border-border bg-card p-5 hover:border-primary/40 transition-all shadow-xs flex flex-col justify-between gap-3"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-600 inline-flex items-center gap-1.5">
+              <Users className="w-3.5 h-3.5" /> ERM — Employee Management
+            </span>
+            <span className="text-[11px] font-semibold text-muted-foreground group-hover:text-primary transition-colors">
+              Open ERM →
+            </span>
+          </div>
+          <div className="space-y-2.5">
+            <div className="flex items-baseline justify-between">
+              <div className="text-2xl font-extrabold font-mono text-foreground">
+                {data?.kpis.totalEmployees ?? 0} <span className="text-xs font-sans font-semibold text-muted-foreground">Personnel</span>
+              </div>
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 text-[10px] font-bold">
+                <ShieldCheck className="w-3 h-3" /> {ppePct}% PPE Valid
+              </span>
+            </div>
+            <div className="space-y-1.5">
+              <div className="flex justify-between text-[10px] font-semibold text-muted-foreground">
+                <span>24/7 Shift Check-In Coverage</span>
+                <span className="font-mono text-foreground">{data?.kpis.checkedInShifts ?? 0}/{data?.kpis.totalShifts ?? 0} active</span>
+              </div>
+              <div className="w-full h-2 rounded-full bg-muted overflow-hidden">
+                <div className="h-full bg-emerald-500 transition-all duration-500" style={{ width: `${Math.max(18, shiftPct)}%` }} />
+              </div>
+            </div>
+            <div className="text-[11px] text-muted-foreground">
+              {data?.kpis.validCerts ?? 0} of {data?.kpis.totalCerts ?? 0} high-heat safety certifications valid
+            </div>
+          </div>
+        </Link>
+      </div>
 
       {/* Primary KPI Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -260,7 +428,7 @@ export function CommandCenterView() {
         </div>
       </div>
 
-      {/* Bottom Row: Active Heats + Active Dispatches + Quick Launch */}
+      {/* Bottom Row: Active Heats + Quick Launch */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <div className="rounded-2xl border border-border bg-card p-5 space-y-3">
           <div className="flex items-center justify-between">
@@ -268,39 +436,59 @@ export function CommandCenterView() {
             <Link href={`${prefix}/smelting`} className="text-xs font-semibold text-primary hover:underline">All Heats →</Link>
           </div>
           <div className="divide-y divide-border/60">
-            {(data?.recentHeats || []).map((h) => (
-              <div key={h.$id} className="py-2.5 flex items-center justify-between gap-3 text-xs">
-                <div>
-                  <div className="font-semibold text-foreground">
-                    {h.heatCode} · {h.alloyCode} ({h.outputForm})
+            {(data?.recentHeats || []).map((h) => {
+              const tempPct = Math.min(100, Math.round(((h.peakTempC || 720) / 900) * 100));
+              const isHot = (h.peakTempC || 0) > 780;
+              return (
+                <div key={h.$id} className="py-2.5 space-y-1.5 text-xs">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <div className="font-semibold text-foreground">
+                        {h.heatCode} · {h.alloyCode} ({h.outputForm})
+                      </div>
+                      <div className="text-muted-foreground">
+                        {h.furnaceName} · {h.scrapChargedKg}kg → {h.goodOutputKg || 'melting'}kg · {h.energyKwh} kWh
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <div className="font-mono font-bold text-foreground">${h.unitCostUsdPerKg}/kg</div>
+                      <div className="text-[11px] text-emerald-600 font-semibold">
+                        {h.recoveryPct ? `${h.recoveryPct}% yield` : h.status}
+                      </div>
+                    </div>
                   </div>
-                  <div className="text-muted-foreground">
-                    {h.furnaceName} · {h.scrapChargedKg}kg → {h.goodOutputKg || 'melting'}kg · {h.energyKwh} kWh
+                  {/* Thermal visual progress bar */}
+                  <div className="flex items-center gap-2">
+                    <div className="flex-1 h-1.5 rounded-full bg-muted overflow-hidden">
+                      <div
+                        className={`h-full rounded-full ${isHot ? 'bg-red-500' : 'bg-gradient-to-r from-amber-500 to-primary'}`}
+                        style={{ width: `${tempPct}%` }}
+                      />
+                    </div>
+                    <span className={`font-mono text-[10px] font-bold ${isHot ? 'text-red-500' : 'text-muted-foreground'}`}>
+                      {h.peakTempC || 720}°C
+                    </span>
                   </div>
                 </div>
-                <div className="text-right">
-                  <div className="font-mono font-bold text-foreground">${h.unitCostUsdPerKg}/kg</div>
-                  <div className="text-[11px] text-emerald-600 font-semibold">
-                    {h.recoveryPct ? `${h.recoveryPct}% yield` : h.status}
-                  </div>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
 
         <div className="rounded-2xl border border-border bg-card p-5 space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold text-foreground">Quick Industrial Actions</h2>
+            <h2 className="text-sm font-bold text-foreground">Foundary OS Quick Actions</h2>
             <span className="text-[11px] text-muted-foreground">Press ⌘K anywhere</span>
           </div>
           <div className="grid grid-cols-2 gap-2.5">
             {[
+              { label: 'CRM — Buyer FX Quote', href: `${prefix}/crm`, icon: Briefcase },
+              { label: 'ERM — Shifts & PPE', href: `${prefix}/hrms`, icon: Users },
               { label: 'Log RS-232 Scale Ticket', href: `${prefix}/weighbridge`, icon: Scale },
-              { label: 'Generate FX-Locked Quote', href: `${prefix}/crm`, icon: TrendingUp },
               { label: 'Record OES Lab Assay', href: `${prefix}/lab`, icon: FlaskConical },
               { label: 'Inspect Refractory CMMS', href: `${prefix}/cmms`, icon: Wrench },
               { label: 'Peak Tariff EMS Load', href: `${prefix}/ems`, icon: Zap },
+              { label: 'Edge IoT Gateways', href: `${prefix}/edge`, icon: Cpu },
               { label: 'Driver Cell App PWA', href: '/driver', icon: Truck },
             ].map((act) => {
               const Icon = act.icon;

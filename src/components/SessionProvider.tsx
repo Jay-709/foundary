@@ -44,7 +44,18 @@ const SessionContext = createContext<SessionContextValue>({
   signOut: async () => {},
 });
 
-const PUBLIC_PATHS = ['/', '/auth', '/verify', '/track', '/sms-consent'];
+const PUBLIC_PATHS = [
+  '/',
+  '/features',
+  '/how-it-works',
+  '/pricing',
+  '/contact-sales',
+  '/faq',
+  '/auth',
+  '/verify',
+  '/track',
+  '/sms-consent',
+];
 
 function isPublicPath(pathname: string | null): boolean {
   if (!pathname || pathname === '/') return true;

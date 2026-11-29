@@ -34,17 +34,25 @@ export default function WorkspaceSelectPage() {
       <main className="flex-1 max-w-4xl w-full mx-auto px-6 py-12 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-foreground">Select Foundry Plant Workspace</h1>
+            <h1 className="text-2xl font-bold text-foreground">Select Foundary OS Plant Workspace</h1>
             <p className="text-sm text-muted-foreground mt-0.5">
-              Choose a smelting plant and role portal to launch.
+              Choose a smelting facility and role portal to launch full foundry management.
             </p>
           </div>
-          <Link
-            href="/onboarding"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl gradient-primary text-xs font-semibold shadow-md shadow-primary/20"
-          >
-            <Plus className="w-4 h-4" /> New Foundry Plant
-          </Link>
+          <div className="flex items-center gap-2.5">
+            <Link
+              href="/pricing"
+              className="px-3.5 py-2.5 rounded-xl border border-border bg-card hover:bg-secondary text-xs font-semibold text-foreground transition-colors"
+            >
+              Plans &amp; HaaS Kits
+            </Link>
+            <Link
+              href="/onboarding"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl gradient-primary text-xs font-semibold shadow-md shadow-primary/20"
+            >
+              <Plus className="w-4 h-4" /> New Foundry Plant
+            </Link>
+          </div>
         </div>
 
         {allWorkspaces.length === 0 ? (

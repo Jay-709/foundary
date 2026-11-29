@@ -57,19 +57,19 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Maintenance (CMMS)', subPath: '/cmms', icon: Wrench, section: 'operations', keywords: 'refractory lining cranes breakdown work order' },
 
   { label: 'Commodities & FX', subPath: '/market', icon: TrendingUp, section: 'commercial', roles: ['Owner', 'Admin', 'PlantManager'], keywords: 'lme aluminum copper frankfurter ghs usd fx buffer' },
-  { label: 'CRM & Quotes', subPath: '/crm', icon: Briefcase, section: 'commercial', roles: ['Owner', 'Admin', 'PlantManager'], keywords: 'customers buyers credit lock quote expiry' },
+  { label: 'CRM — Customers', subPath: '/crm', icon: Briefcase, section: 'commercial', roles: ['Owner', 'Admin', 'PlantManager'], keywords: 'crm customer relationship management buyers credit lock quote expiry mtr' },
   { label: 'ERP & Accounting', subPath: '/erp', icon: Landmark, section: 'commercial', roles: ['Owner', 'Admin'], keywords: 'invoices general ledger fx gain loss revaluation' },
 
   { label: 'Fleet & Dispatch Map', subPath: '/fleet', icon: Truck, section: 'logistics', keywords: 'devices gps tracking geofence driver pod release pin' },
   { label: 'SMS & Telegram Hub', subPath: '/alerts', icon: BellRing, section: 'logistics', keywords: 'pulse sms telegram n8n hubtel failover bot' },
 
-  { label: 'HRMS & Shifts', subPath: '/hrms', icon: Users, section: 'governance', roles: ['Owner', 'Admin', 'PlantManager'], keywords: 'employees roster 24/7 ppe safety certs' },
+  { label: 'ERM — Employees', subPath: '/hrms', icon: Users, section: 'governance', roles: ['Owner', 'Admin', 'PlantManager'], keywords: 'erm hrms employee relationship management staff roster 24/7 ppe safety certs' },
   { label: 'Compliance Vault', subPath: '/compliance', icon: FileCheck2, section: 'governance', roles: ['Owner', 'Admin', 'PlantManager'], keywords: 'cms paperless ocr sop msds iso emissions' },
   { label: 'Settings', subPath: '/settings', icon: Settings, section: 'governance', roles: ['Owner', 'Admin'], keywords: 'workspace fx telegram mqtt edge api key' },
 ];
 
 const ROUTE_TITLES: Record<string, { title: string; subtitle: string }> = {
-  '': { title: 'Executive Foundry Command Center', subtitle: 'Real-time smelting yield, live USD/GHS FX, Edge IoT SCADA & cargo chain of custody' },
+  '': { title: 'Foundary OS — Executive Command Center', subtitle: 'Full foundry operating system: smelting yield, live USD/GHS FX, Edge SCADA, CRM, ERM & GPS fleet' },
   '/smelting': { title: 'Plant Smelting Operations (MES)', subtitle: 'Furnace heats, alloy recipes, dross recovery yield & QR-tagged bar/ingot inventory' },
   '/edge': { title: 'Industrial Edge Gateway & Legacy Retrofit IoT', subtitle: 'Non-invasive CT clamps, thermocouples, RS-232 scales, offline buffering & MQTT-TLS bridge' },
   '/ems': { title: 'Energy Management System (EMS)', subtitle: 'Live furnace kWh per heat, peak-tariff demand warnings & shift efficiency analytics' },
@@ -77,13 +77,14 @@ const ROUTE_TITLES: Record<string, { title: string; subtitle: string }> = {
   '/lab': { title: 'Metallurgy Lab, Quality & MTR Traceability', subtitle: 'OES spectrometer chemical tolerances, Pass/Fail dispatch gating & QR Mill Test Reports' },
   '/cmms': { title: 'Asset Maintenance (CMMS)', subtitle: 'Furnace refractory lining wear cycles, preventive schedules & Edge-triggered work orders' },
   '/market': { title: 'Commodity Market Intelligence & FX Desk', subtitle: 'Live LME metal spot benchmarks, Frankfurter v2 USD→GHS FX rates & margin quote engine' },
-  '/crm': { title: 'CRM & Commodity-Indexed Quoting', subtitle: 'Buyer credit locks, 24-hour FX-locked quotes, Telegram approval & MTR attachment' },
+  '/crm': { title: 'CRM — Customer Relationship Management', subtitle: 'Metal buyer accounts, alloy spec tolerances, credit locks, 24h FX-locked quotes & MTR delivery' },
   '/erp': { title: 'Multi-Currency ERP & Accounting', subtitle: 'Automated waybill-to-invoice conversion, realized FX gain/loss & live spot revaluation' },
   '/fleet': { title: 'Fleet, Dispatch & Cargo Telemetry', subtitle: 'Pulse live GPS tracking map, anti-theft highway geofences, 6-digit release PIN & photo POD' },
   '/alerts': { title: 'Omnichannel Alerting & Bot Hub (SMS & Telegram)', subtitle: 'Pulse SMS + Telegram alert matrix, automatic failover & interactive executive commands' },
-  '/hrms': { title: 'Employee Management & 24/7 Shifts (HRMS)', subtitle: 'Furnace shift rotations, attendance check-in & high-heat PPE certification tracking' },
+  '/hrms': { title: 'ERM — Employee Relationship Management', subtitle: '24/7 furnace shift rotations, crew rosters, attendance logs & high-heat PPE safety certifications' },
+  '/erm': { title: 'ERM — Employee Relationship Management', subtitle: '24/7 furnace shift rotations, crew rosters, attendance logs & high-heat PPE safety certifications' },
   '/compliance': { title: 'Content & Compliance Management (CMS)', subtitle: 'Versioned SOPs, MSDS chemical sheets, ISO certs, emissions audits & OCR text search' },
-  '/settings': { title: 'Foundry Workspace & Integration Settings', subtitle: 'Currency FX buffer, overheat limits, Telegram/SMS webhooks & Edge MQTT credentials' },
+  '/settings': { title: 'Foundary OS Workspace & Integration Settings', subtitle: 'Currency FX buffer, overheat limits, Telegram/SMS webhooks & Edge MQTT credentials' },
 };
 
 export function PortalShell({
@@ -129,7 +130,7 @@ export function PortalShell({
   const pageMeta = useMemo(() => {
     if (ROUTE_TITLES[strippedPath]) return ROUTE_TITLES[strippedPath];
     const seg = '/' + strippedPath.split('/').filter(Boolean)[0];
-    return ROUTE_TITLES[seg] || { title: 'Foundary', subtitle: workspace?.name || '' };
+    return ROUTE_TITLES[seg] || { title: 'Foundary OS', subtitle: workspace?.name || '' };
   }, [strippedPath, workspace?.name]);
 
   const visibleItems = useMemo(
@@ -234,7 +235,7 @@ export function PortalShell({
           {renderSection('operations', 'Plant & Edge Core')}
           {renderSection('commercial', 'Market, CRM & ERP')}
           {renderSection('logistics', 'Fleet & Alerts')}
-          {renderSection('governance', 'People & Compliance')}
+          {renderSection('governance', 'ERM & Compliance')}
         </nav>
 
         {/* Bottom Controls (Pulse pattern) */}

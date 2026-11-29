@@ -20,7 +20,7 @@ export default function OnboardingPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
-  const handleCreate = async () => {
+  const handleCreate = async (goToPricing = false) => {
     setSaving(true);
     setError('');
     try {
@@ -36,7 +36,9 @@ export default function OnboardingPage() {
       });
       localStorage.setItem('foundary_workspace_id', res.workspace.$id);
       localStorage.setItem(`foundary_last_role_${res.workspace.$id}`, 'Owner');
-      window.location.href = '/dashboard';
+      window.location.href = goToPricing
+        ? `/pricing?workspaceId=${encodeURIComponent(res.workspace.$id)}`
+        : '/dashboard';
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to create plant workspace.');
       setSaving(false);
@@ -171,12 +173,13 @@ export default function OnboardingPage() {
         {step === 3 && (
           <div className="space-y-4">
             <div className="flex items-center gap-2 text-primary text-xs font-bold uppercase tracking-wider">
-              <Cpu className="w-4 h-4" /> Ready to Launch
+              <Cpu className="w-4 h-4" /> Foundary OS Provisioning
             </div>
-            <h1 className="text-2xl font-bold text-foreground">Provision all 13 Pillars</h1>
+            <h1 className="text-2xl font-bold text-foreground">Provision all 13 Pillars of Foundary OS</h1>
             <div className="rounded-xl border border-border bg-background p-4 text-xs space-y-1.5">
               <div><strong>Plant:</strong> {name} ({city}, {country})</div>
               <div><strong>Pricing Desk:</strong> LME Spot + Frankfurter v2 USD/{baseCurrency} (+{fxBufferPct}% buffer)</div>
+              <div><strong>Included Suites:</strong> Smelting MES, Edge IoT, CRM (Customers), ERM (Employees), ERP, Lab MTR &amp; GPS Fleet</div>
               <div><strong>Safety Guard:</strong> Overheat SMS/Telegram alert at {furnaceOverheatTempC}°C</div>
               <div><strong>Owner:</strong> {user?.email || 'Current User'}</div>
             </div>
@@ -189,23 +192,30 @@ export default function OnboardingPage() {
               />
               <div className="text-xs">
                 <div className="font-semibold text-foreground inline-flex items-center gap-1">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-primary" /> Pre-load realistic foundry starter data
+                  <CheckCircle2 className="w-3.5 h-3.5 text-primary" /> Pre-load realistic Foundary OS starter data
                 </div>
                 <p className="text-muted-foreground mt-0.5">
-                  Seeds sample Alloy Recipes (Al 6063, ADC12, Cast Iron), active heats, DIN-rail Edge Gateways, Tema–Accra trucks, weighbridge tickets, and Pulse SMS/Telegram templates.
+                  Seeds Alloy Recipes (Al 6063, ADC12, Cast Iron), active heats, Edge Gateways, CRM metal buyers, ERM 24/7 shift crews, Tema–Accra trucks, and Pulse SMS/Telegram templates.
                 </p>
               </div>
             </label>
-            <div className="flex gap-3">
-              <button onClick={() => setStep(2)} className="px-5 h-10 rounded-xl border border-border text-sm font-semibold">
+            <div className="flex flex-wrap gap-2.5">
+              <button onClick={() => setStep(2)} className="px-4 h-10 rounded-xl border border-border text-sm font-semibold">
                 Back
               </button>
               <button
-                onClick={handleCreate}
+                onClick={() => handleCreate(true)}
                 disabled={saving}
                 className="flex-1 h-10 rounded-xl gradient-primary font-semibold text-sm disabled:opacity-50"
               >
-                {saving ? 'Provisioning Plant...' : 'Launch Foundary Command Center →'}
+                {saving ? 'Provisioning Plant...' : 'Choose Plan & Launch →'}
+              </button>
+              <button
+                onClick={() => handleCreate(false)}
+                disabled={saving}
+                className="w-full h-9 rounded-xl border border-border bg-background hover:bg-secondary text-xs font-semibold text-muted-foreground hover:text-foreground disabled:opacity-50"
+              >
+                Skip plan selection &amp; open Foundary OS Command Center →
               </button>
             </div>
           </div>

@@ -11,22 +11,43 @@ export async function GET(req: NextRequest) {
   try {
     const { tablesDB, Query } = getAdminServices();
     const q = [Query.equal('workspaceId', workspaceId), Query.limit(100)];
-    const [heats, inventory, gateways, telemetry, orders, quotes, invoices, vehicles, dispatches, tickets, mtrs, logs, settingsRes] =
-      await Promise.all([
-        tablesDB.listRows({ databaseId: DATABASE_ID, tableId: TABLES.furnace_heats, queries: q }),
-        tablesDB.listRows({ databaseId: DATABASE_ID, tableId: TABLES.finished_inventory, queries: q }),
-        tablesDB.listRows({ databaseId: DATABASE_ID, tableId: TABLES.edge_gateways, queries: q }),
-        tablesDB.listRows({ databaseId: DATABASE_ID, tableId: TABLES.sensor_telemetry, queries: [Query.equal('workspaceId', workspaceId), Query.orderDesc('recordedAt'), Query.limit(30)] }),
-        tablesDB.listRows({ databaseId: DATABASE_ID, tableId: TABLES.maintenance_orders, queries: q }),
-        tablesDB.listRows({ databaseId: DATABASE_ID, tableId: TABLES.quotes, queries: q }),
-        tablesDB.listRows({ databaseId: DATABASE_ID, tableId: TABLES.invoices, queries: q }),
-        tablesDB.listRows({ databaseId: DATABASE_ID, tableId: TABLES.fleet_vehicles, queries: q }),
-        tablesDB.listRows({ databaseId: DATABASE_ID, tableId: TABLES.dispatches, queries: q }),
-        tablesDB.listRows({ databaseId: DATABASE_ID, tableId: TABLES.weighbridge_tickets, queries: q }),
-        tablesDB.listRows({ databaseId: DATABASE_ID, tableId: TABLES.lab_mtr_records, queries: q }),
-        tablesDB.listRows({ databaseId: DATABASE_ID, tableId: TABLES.alert_logs, queries: [Query.equal('workspaceId', workspaceId), Query.orderDesc('sentAt'), Query.limit(15)] }),
-        tablesDB.listRows({ databaseId: DATABASE_ID, tableId: TABLES.foundry_settings, queries: [Query.equal('workspaceId', workspaceId), Query.limit(1)] }),
-      ]);
+    const [
+      heats,
+      inventory,
+      gateways,
+      telemetry,
+      orders,
+      quotes,
+      customers,
+      invoices,
+      vehicles,
+      dispatches,
+      tickets,
+      mtrs,
+      members,
+      shifts,
+      certs,
+      logs,
+      settingsRes,
+    ] = await Promise.all([
+      tablesDB.listRows({ databaseId: DATABASE_ID, tableId: TABLES.furnace_heats, queries: q }),
+      tablesDB.listRows({ databaseId: DATABASE_ID, tableId: TABLES.finished_inventory, queries: q }),
+      tablesDB.listRows({ databaseId: DATABASE_ID, tableId: TABLES.edge_gateways, queries: q }),
+      tablesDB.listRows({ databaseId: DATABASE_ID, tableId: TABLES.sensor_telemetry, queries: [Query.equal('workspaceId', workspaceId), Query.orderDesc('recordedAt'), Query.limit(30)] }),
+      tablesDB.listRows({ databaseId: DATABASE_ID, tableId: TABLES.maintenance_orders, queries: q }),
+      tablesDB.listRows({ databaseId: DATABASE_ID, tableId: TABLES.quotes, queries: q }),
+      tablesDB.listRows({ databaseId: DATABASE_ID, tableId: TABLES.customers, queries: q }),
+      tablesDB.listRows({ databaseId: DATABASE_ID, tableId: TABLES.invoices, queries: q }),
+      tablesDB.listRows({ databaseId: DATABASE_ID, tableId: TABLES.fleet_vehicles, queries: q }),
+      tablesDB.listRows({ databaseId: DATABASE_ID, tableId: TABLES.dispatches, queries: q }),
+      tablesDB.listRows({ databaseId: DATABASE_ID, tableId: TABLES.weighbridge_tickets, queries: q }),
+      tablesDB.listRows({ databaseId: DATABASE_ID, tableId: TABLES.lab_mtr_records, queries: q }),
+      tablesDB.listRows({ databaseId: DATABASE_ID, tableId: TABLES.members, queries: q }),
+      tablesDB.listRows({ databaseId: DATABASE_ID, tableId: TABLES.shift_schedules, queries: q }),
+      tablesDB.listRows({ databaseId: DATABASE_ID, tableId: TABLES.safety_certs, queries: q }),
+      tablesDB.listRows({ databaseId: DATABASE_ID, tableId: TABLES.alert_logs, queries: [Query.equal('workspaceId', workspaceId), Query.orderDesc('sentAt'), Query.limit(15)] }),
+      tablesDB.listRows({ databaseId: DATABASE_ID, tableId: TABLES.foundry_settings, queries: [Query.equal('workspaceId', workspaceId), Query.limit(1)] }),
+    ]);
 
     const settings = (settingsRes.rows[0] as unknown as Record<string, unknown>) || {};
     const [fxRates, commodities] = await Promise.all([
@@ -49,6 +70,15 @@ export async function GET(req: NextRequest) {
     const invoiceRows = invoices.rows as unknown as Array<Record<string, unknown>>;
     const realizedFxUsd = invoiceRows.reduce((s, i) => s + Number(i.realizedFxGainLossUsd || 0), 0);
 
+    const quoteRows = quotes.rows as unknown as Array<Record<string, unknown>>;
+    const quotePipelineUsd = quoteRows.reduce((s, qt) => s + Number(qt.totalUsd || 0), 0);
+    const customerRows = customers.rows as unknown as Array<Record<string, unknown>>;
+    const memberRows = members.rows as unknown as Array<Record<string, unknown>>;
+    const shiftRows = shifts.rows as unknown as Array<Record<string, unknown>>;
+    const certRows = certs.rows as unknown as Array<Record<string, unknown>>;
+    const validCerts = certRows.filter((c) => c.status === 'valid').length;
+    const ppeCompliancePct = certRows.length ? Math.round((validCerts / certRows.length) * 100) : 100;
+
     return NextResponse.json({
       kpis: {
         activeHeats: heatRows.filter((h) => h.status !== 'completed' && h.status !== 'aborted').length,
@@ -61,7 +91,16 @@ export async function GET(req: NextRequest) {
         onlineGateways: (gateways.rows as unknown as Array<Record<string, unknown>>).filter((g) => g.status === 'online').length,
         totalGateways: gateways.rows.length,
         openWorkOrders: (orders.rows as unknown as Array<Record<string, unknown>>).filter((o) => o.status !== 'completed').length,
-        pendingQuotes: (quotes.rows as unknown as Array<Record<string, unknown>>).filter((qt) => qt.status === 'pending_approval' || qt.status === 'sent').length,
+        pendingQuotes: quoteRows.filter((qt) => qt.status === 'pending_approval' || qt.status === 'sent').length,
+        totalCustomers: customerRows.length,
+        lockedCustomers: customerRows.filter((c) => c.creditLocked === true).length,
+        quotePipelineUsd: Number(quotePipelineUsd.toFixed(2)),
+        totalEmployees: memberRows.length,
+        checkedInShifts: shiftRows.filter((s) => s.status === 'checked_in').length,
+        totalShifts: shiftRows.length,
+        validCerts,
+        totalCerts: certRows.length,
+        ppeCompliancePct,
         activeDispatches: (dispatches.rows as unknown as Array<Record<string, unknown>>).filter((d) => d.status !== 'delivered').length,
         stopAlerts: (dispatches.rows as unknown as Array<Record<string, unknown>>).filter((d) => d.status === 'stop_alert').length,
         onlineVehicles: (vehicles.rows as unknown as Array<Record<string, unknown>>).filter((v) => v.isOnline === true).length,

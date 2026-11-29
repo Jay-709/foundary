@@ -41,6 +41,7 @@ export function FoundryModuleRouter({ moduleSlug }: { moduleSlug?: string }) {
       return <CrmQuotesView />;
     case 'erp':
       return <ErpAccountingView />;
+    case 'erm':
     case 'hrms':
       return <HrmsShiftsView />;
     case 'compliance':

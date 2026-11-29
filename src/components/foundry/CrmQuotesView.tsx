@@ -1,7 +1,28 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
-import { Briefcase, Lock, Unlock, Clock, Plus, CheckCircle2, XCircle } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  Briefcase,
+  Lock,
+  Unlock,
+  Clock,
+  Plus,
+  CheckCircle2,
+  XCircle,
+  Users,
+  TrendingUp,
+  ShieldAlert,
+  DollarSign,
+} from 'lucide-react';
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  CartesianGrid,
+} from 'recharts';
 import { useSession } from '@/components/SessionProvider';
 import { useNotifications } from '@/components/notifications/NotificationsProvider';
 import { apiGet, apiPatch, apiPost } from '@/lib/apiClient';
@@ -26,7 +47,7 @@ export function CrmQuotesView() {
   const [openCust, setOpenCust] = useState(false);
 
   const [qForm, setQForm] = useState({ customerId: '', alloyCode: 'AL-6063', metalType: 'Aluminum', productForm: 'Billet', quantityKg: 4000, currency: 'GHS', lockHours: 24 });
-  const [cForm, setCForm] = useState({ companyName: '', contactName: '', phone: '+23324', email: '', city: 'Accra', currency: 'GHS', creditLimitUsd: 75000, preferredAlloys: 'AL-6063' });
+  const [cForm, setCForm] = useState({ companyName: '', contactName: '', phone: '+23324', email: '', city: 'Accra', currency: 'GHS', creditLimitUsd: 75000, preferredAlloys: 'AL-6063', toleranceNotes: '' });
 
   const load = useCallback(async () => {
     if (!workspace?.$id) return;
@@ -38,6 +59,33 @@ export function CrmQuotesView() {
   useEffect(() => {
     load();
   }, [load]);
+
+  const metrics = useMemo(() => {
+    const pipelineUsd = quotes.reduce((s, q) => s + Number(q.totalUsd || 0), 0);
+    const avgMargin = quotes.length
+      ? quotes.reduce((s, q) => s + Number(q.marginPct || 0), 0) / quotes.length
+      : 0;
+    const totalLimit = customers.reduce((s, c) => s + Number(c.creditLimitUsd || 0), 0);
+    const totalBalance = customers.reduce((s, c) => s + Number(c.currentBalanceUsd || 0), 0);
+    const creditUtilPct = totalLimit > 0 ? Math.round((totalBalance / totalLimit) * 100) : 0;
+    const lockedCount = customers.filter((c) => c.creditLocked).length;
+    return { pipelineUsd, avgMargin, creditUtilPct, lockedCount };
+  }, [customers, quotes]);
+
+  const pipelineChartData = useMemo(() => {
+    const byBuyer = new Map<string, { name: string; usd: number; marginPct: number }>();
+    for (const q of quotes) {
+      const key = (q.customerName || 'Buyer').split(' ').slice(0, 2).join(' ');
+      const prev = byBuyer.get(key);
+      byBuyer.set(key, {
+        name: key,
+        usd: Math.round((prev?.usd || 0) + Number(q.totalUsd || 0)),
+        marginPct: Number(q.marginPct || 0),
+      });
+    }
+    const list = Array.from(byBuyer.values());
+    return list.length ? list : [{ name: 'No Quotes', usd: 0, marginPct: 0 }];
+  }, [quotes]);
 
   const toggleCreditLock = async (c: Customer) => {
     if (!workspace?.$id) return;
@@ -80,22 +128,104 @@ export function CrmQuotesView() {
     await apiPost('/api/crm', { workspaceId: workspace.$id, kind: 'customer', ...cForm });
     pushToast({ title: 'Buyer Account Created', tone: 'success' });
     setOpenCust(false);
+    setCForm({ companyName: '', contactName: '', phone: '+23324', email: '', city: 'Accra', currency: 'GHS', creditLimitUsd: 75000, preferredAlloys: 'AL-6063', toleranceNotes: '' });
     load();
   };
 
   return (
     <div className="space-y-5">
+      {/* CRM Header Actions */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="text-xs text-muted-foreground">
-          Commodity-indexed metal quoting with live Frankfurter USD→GHS FX locks, credit guardrails &amp; Telegram approval.
+          <strong className="text-foreground">CRM — Customer Relationship Management:</strong> Metal buyer accounts, alloy chemical tolerances, credit guardrails, 24h FX-locked quotes &amp; Telegram approval.
         </div>
         <div className="flex gap-2">
-          <button onClick={() => setOpenCust(true)} className="px-3.5 py-2 rounded-xl border border-border bg-card text-xs font-semibold">
+          <button onClick={() => setOpenCust(true)} className="px-3.5 py-2 rounded-xl border border-border bg-card hover:bg-secondary text-xs font-semibold transition-colors">
             + Buyer Account
           </button>
-          <button onClick={() => setOpenQuote(true)} className="px-4 py-2 rounded-xl gradient-primary text-xs font-semibold inline-flex items-center gap-1.5">
+          <button onClick={() => setOpenQuote(true)} className="px-4 py-2 rounded-xl gradient-primary text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm shadow-primary/20">
             <Plus className="w-3.5 h-3.5" /> New FX-Locked Quote
           </button>
+        </div>
+      </div>
+
+      {/* CRM Executive KPI Strip */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {[
+          { label: 'Active Metal Buyers', value: String(customers.length), sub: `${metrics.lockedCount} credit locked`, icon: Users, accent: 'text-primary bg-primary/10' },
+          { label: 'FX-Locked Pipeline', value: `$${Math.round(metrics.pipelineUsd).toLocaleString()}`, sub: `${quotes.length} commodity-indexed quotes`, icon: DollarSign, accent: 'text-emerald-600 bg-emerald-500/10' },
+          { label: 'Avg Margin vs Edge', value: `${metrics.avgMargin.toFixed(1)}%`, sub: 'Compared against CT/scrap batch cost', icon: TrendingUp, accent: 'text-telemetry bg-telemetry/10' },
+          { label: 'Portfolio Credit Used', value: `${metrics.creditUtilPct}%`, sub: 'Auto-blocks quotes over limit', icon: ShieldAlert, accent: 'text-amber-600 bg-amber-500/10' },
+        ].map((k) => {
+          const Icon = k.icon;
+          return (
+            <div key={k.label} className="rounded-2xl border border-border bg-card p-4 flex items-start justify-between gap-3">
+              <div>
+                <div className="text-[11px] font-semibold text-muted-foreground">{k.label}</div>
+                <div className="text-2xl font-extrabold font-mono text-foreground mt-1">{k.value}</div>
+                <div className="text-[11px] text-muted-foreground mt-0.5">{k.sub}</div>
+              </div>
+              <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${k.accent}`}>
+                <Icon className="w-4 h-4" />
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* CRM Visual Graphics: Pipeline Chart + Credit Utilization Gauges */}
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-5">
+        <div className="lg:col-span-3 rounded-2xl border border-border bg-card p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-sm font-bold text-foreground">Quote Pipeline Value by Buyer (USD)</h2>
+              <p className="text-[11px] text-muted-foreground">Live commodity-indexed quote exposure across regional foundries &amp; distributors</p>
+            </div>
+          </div>
+          <div className="h-52 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={pipelineChartData}>
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.2)" />
+                <XAxis dataKey="name" tick={{ fontSize: 11 }} />
+                <YAxis tick={{ fontSize: 11 }} />
+                <Tooltip />
+                <Bar dataKey="usd" name="Quote Value (USD)" fill="#EF233C" radius={[6, 6, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        <div className="lg:col-span-2 rounded-2xl border border-border bg-card p-5 space-y-3">
+          <div>
+            <h2 className="text-sm font-bold text-foreground">Buyer Credit Utilization Meters</h2>
+            <p className="text-[11px] text-muted-foreground">Live balance vs credit ceiling with instant lock toggle</p>
+          </div>
+          <div className="space-y-3 max-h-52 overflow-y-auto scrollbar-visible pr-1">
+            {customers.map((c) => {
+              const pct = c.creditLimitUsd > 0 ? Math.min(100, Math.round((c.currentBalanceUsd / c.creditLimitUsd) * 100)) : 0;
+              return (
+                <div key={c.$id} className="space-y-1 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-foreground truncate">{c.companyName}</span>
+                    <span className={`font-mono text-[11px] font-bold ${c.creditLocked || pct >= 85 ? 'text-red-500' : 'text-emerald-600'}`}>
+                      {pct}% · ${c.currentBalanceUsd.toLocaleString()}/${c.creditLimitUsd.toLocaleString()}
+                    </span>
+                  </div>
+                  <div className="h-2 rounded-full bg-muted overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-all duration-500 ${
+                        c.creditLocked ? 'bg-red-500' : pct >= 80 ? 'bg-amber-500' : 'bg-emerald-500'
+                      }`}
+                      style={{ width: `${Math.max(5, pct)}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+            {customers.length === 0 && (
+              <div className="text-xs text-muted-foreground py-8 text-center">Add a buyer account to track credit exposure.</div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -180,7 +310,7 @@ export function CrmQuotesView() {
                 {c.creditLocked ? 'Credit Locked' : 'Active Credit'}
               </button>
             </div>
-            <div className="text-muted-foreground">{c.toleranceNotes}</div>
+            <div className="text-muted-foreground">{c.toleranceNotes || `Preferred alloys: ${c.preferredAlloys || 'AL-6063'}`}</div>
             <div className="flex justify-between pt-2 border-t border-border/60 font-mono">
               <span>Limit: ${c.creditLimitUsd.toLocaleString()}</span>
               <span>Balance: ${c.currentBalanceUsd.toLocaleString()}</span>
@@ -223,6 +353,7 @@ export function CrmQuotesView() {
             <input value={cForm.city} onChange={(e) => setCForm({ ...cForm, city: e.target.value })} placeholder="City" className="h-9 px-3 rounded-lg border border-border bg-background" />
             <input type="number" value={cForm.creditLimitUsd} onChange={(e) => setCForm({ ...cForm, creditLimitUsd: Number(e.target.value) })} placeholder="Credit Limit USD" className="h-9 px-3 rounded-lg border border-border bg-background" />
           </div>
+          <input value={cForm.toleranceNotes} onChange={(e) => setCForm({ ...cForm, toleranceNotes: e.target.value })} placeholder="Alloy Chemical Spec / Tolerance Notes" className="w-full h-9 px-3 rounded-lg border border-border bg-background" />
           <button type="submit" className="w-full h-10 rounded-xl gradient-primary font-semibold">Create Buyer Account</button>
         </form>
       </SlidePanel>

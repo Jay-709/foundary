@@ -6,9 +6,9 @@ import { SessionProvider } from '@/components/SessionProvider';
 import { NotificationsProvider } from '@/components/notifications/NotificationsProvider';
 
 export const metadata: Metadata = {
-  title: 'Foundary — Multi-Tenant Industrial Metal Foundry SaaS & Edge IoT Platform',
+  title: 'Foundary OS — Full Foundry Management Operating System (MES, Edge IoT, CRM, ERM & Fleet)',
   description:
-    'End-to-end metal smelting MES, legacy furnace Edge IoT retrofit, live LME & USD/GHS FX quoting, GPS cargo telemetry, weighbridge automation, metallurgy lab MTRs, and omnichannel SMS/Telegram alerting.',
+    'Foundary OS unifies metal smelting MES, legacy furnace Edge IoT retrofits, Customer Relationship Management (CRM), Employee Relationship Management (ERM), multi-currency ERP, live LME & USD/GHS FX quoting, weighbridge automation, lab MTRs, and GPS fleet telemetry.',
   icons: {
     icon: [
       { url: '/favicon.ico', sizes: 'any' },
@@ -24,7 +24,18 @@ const ANTI_FOUC_SCRIPT = `
 (function(){
   try {
     var p = window.location.pathname || '/';
-    if (p === '/' || p.startsWith('/auth') || p.startsWith('/verify') || p.startsWith('/track') || p.startsWith('/sms-consent')) {
+    if (
+      p === '/' ||
+      p.startsWith('/features') ||
+      p.startsWith('/how-it-works') ||
+      p.startsWith('/pricing') ||
+      p.startsWith('/contact-sales') ||
+      p.startsWith('/faq') ||
+      p.startsWith('/auth') ||
+      p.startsWith('/verify') ||
+      p.startsWith('/track') ||
+      p.startsWith('/sms-consent')
+    ) {
       document.documentElement.classList.remove('dark');
       return;
     }
